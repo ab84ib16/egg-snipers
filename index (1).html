@@ -1,0 +1,299 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101827"><title>Egg Snipers</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:white;font-family:system-ui;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:8px;left:9px;right:9px;display:flex;justify-content:space-between;gap:8px}.pill{background:#09182ddd;border:1px solid #6c8da0;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:800}#brand{color:#ffd166;letter-spacing:1px}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 1px 4px black}#bottom{position:absolute;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end}#stick{width:112px;height:112px;border:2px solid #ffffff99;border-radius:50%;background:#18334a99;pointer-events:auto;position:relative}#nub{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#e1ffffaa;border:2px solid white}#buttons{display:grid;grid-template-columns:repeat(2,70px);gap:6px;pointer-events:auto}#jump{background:#287a54}#slide{background:#8753a8}button{min-height:47px;border:1px solid #ffffff99;border-radius:12px;background:#1c526c;color:white;font-weight:900;font-size:12px;padding:6px}button:active{background:#269b9c}#fire{background:#a83742}#hint{position:absolute;left:10px;bottom:130px;font-size:11px;color:#e4f3ff;text-shadow:0 1px 3px #000}#vaultNav{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#071827eF;border:2px solid #ffd166;border-radius:14px;padding:7px 13px;font-size:13px;font-weight:900;color:#ffd166;white-space:nowrap;text-shadow:0 1px 3px #000}#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#081522eF;border:1px solid #50e5df;border-radius:12px;padding:9px 13px;font-weight:800;display:none;text-align:center}#start{position:fixed;inset:0;background:linear-gradient(140deg,#0b1524f5,#17384bf5);display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;z-index:5}#card{max-width:430px;background:#10283c;border:1px solid #50a0a5;border-radius:20px;padding:24px}h1{color:#ffd166;font-size:38px;margin:0 0 8px;letter-spacing:2px}#card p{line-height:1.5;color:#d8e7f4;font-size:14px}#play{width:100%;font-size:16px;background:#147c83}#rotate{display:none;position:fixed;inset:0;background:#101827;z-index:9;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:25px}
+</style></head><body><div id="game"></div><div id="hud"><div id="top"><div class="pill"><span id="brand">🥚 EGG SNIPERS</span><br><span id="coins">COINS 0</span></div><div class="pill" id="stats">EGGS 0 · AMMO 5/5</div></div><div id="cross">+</div><div id="vaultNav">🏦 NEAREST BANK: --</div><div id="hint">MOVE: PUSH UP TO WALK FORWARD · RAMPS LEAD TO ELEVATED DECKS<br>LOOK: DRAG RIGHT SIDE<br>FOLLOW THE GOLD VAULT MARKER ABOVE.</div><div id="bottom"><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="collect">COLLECT</button><button id="scope">SCOPE</button><button id="fire">FIRE</button><button id="reload">RELOAD</button><button id="bank">BANK EGGS</button><button id="jump">JUMP</button><button id="slide">SLIDE</button><button id="reset">RESET</button><button id="sound">SOUND: ON</button><button id="shop">WEAPON SHOP</button></div></div><div id="toast"></div><div id="controlDebug" style="position:fixed;left:8px;top:8px;z-index:5;background:#071b2bd9;color:#bdf5ff;padding:5px 8px;border-radius:6px;font:10px monospace;pointer-events:none">CONTROL TEST</div><div id="shopPanel" style="display:none;position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);max-height:78vh;overflow:auto;background:#10283c;border:2px solid #ffd166;border-radius:18px;padding:16px;pointer-events:auto;color:white"><h2 style="margin:0 0 8px;color:#ffd166">WEAPON & AMMO SHOP</h2><div id="shopBalance"></div><div id="shopItems"></div><button id="closeShop" style="width:100%;margin-top:10px">CLOSE</button></div></div>
+<div id="start"><div id="card"><h1>EGG SNIPERS</h1><p><b>3D single-player prototype</b><br>Collect eggs or snipe moving opponents. A direct hit stuns an opponent and steals the egg they carry. Bank up to three eggs at four corner banks. Opponents can jump and slide too. Sound effects are included.</p><p>Rotate to landscape. Push the left joystick up to move forward. Follow the VAULT marker at the top to find where to bank eggs.</p><button id="play">ENTER THE ARENA</button></div></div><div id="rotate">↻<br><br>Rotate your tablet to landscape mode.</div>
+<div id="bootError" style="display:none;position:fixed;z-index:20;left:10px;right:10px;bottom:10px;background:#4b1720;color:#fff;border:2px solid #ff9a9a;border-radius:12px;padding:12px;font:13px system-ui;white-space:pre-wrap"></div>
+<script>
+// Keep startup failures visible on mobile instead of leaving a dead start button.
+(()=>{const box=document.getElementById('bootError');function report(message){box.style.display='block';box.textContent='GAME STARTUP ERROR\n'+message+'\n\nCheck your internet connection, then refresh the page. If this continues, send us a screenshot.';}window.addEventListener('error',e=>{if(e.message||e.filename)report((e.message||'Script failed to load')+(e.filename?'\n'+e.filename:''));});window.addEventListener('unhandledrejection',e=>report(String(e.reason&&e.reason.message||e.reason||'Module failed to load')));})();
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=s=>document.querySelector(s);
+const root=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcbd8);scene.fog=new THREE.Fog(0x9bcbd8,75,190);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,210);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5faff,0x66533d,2.15));const sun=new THREE.DirectionalLight(0xfff1d8,2.25);sun.position.set(-12,25,10);scene.add(sun);
+const material=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});function block(x,y,z,w,h,d,c){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);scene.add(o);return o}
+block(0,-.35,0,120,.6,120,0x4d966c);let solids=[],wallMeshes=[],bulletMarks=[];function wall(x,z,w,d,h=3,c=0x73869a){let mesh=block(x,h/2,z,w,h,d,c);wallMeshes.push(mesh);solids.push({x,z,w,d})}
+wall(0,-40,80,2,6,0x267eaa);wall(0,40,80,2,6,0xd77a3c);wall(-40,0,2,80,6);wall(40,0,2,80,6);
+ // Distinct map districts: rocky ridges, warehouse containers, forest clusters and raised-looking platforms.
+ for(let [x,z,w,d,h,c] of [
+ [-23,-18,10,3,3.2,0x8b795f],[-27,-12,3,12,4,0x9c8868],[-20,-7,8,3,2.8,0x7d705b],
+ [22,-22,12,4,3.4,0x356a83],[28,-16,4,12,3.4,0x3b7188],[20,-9,10,3,3.4,0x356a83],
+ [-22,22,12,4,3.4,0xb36d37],[-28,16,4,12,3.4,0xc27d40],[-18,12,10,3,3.4,0xa96b3b],
+ [22,22,12,4,3.4,0x66764a],[28,16,4,12,3.4,0x71834e],[18,12,10,3,3.4,0x5d7045],
+ [0,-25,9,3,2.5,0x687a88],[0,25,9,3,2.5,0x687a88],[-8,0,3,10,2.4,0x687a88],[8,0,3,10,2.4,0x687a88]
+ ]) wall(x,z,w,d,h,c);
+ // Low cover and decorative tree trunks in the outer districts.
+ for(let [x,z] of [[-32,-28],[-29,-24],[-34,-18],[31,28],[34,22],[28,31],[-32,28],[-27,32],[32,-30],[27,-34]]){
+  const trunk=block(x,1.1,z,.8,2.2,.8,0x725037);const crown=new THREE.Mesh(new THREE.ConeGeometry(2.2,4,7),material(0x286c4d));crown.position.set(x,4,z);scene.add(crown);
+ }
+ // Raised platforms are visible terrain landmarks; ramps/steps remain navigable around them.
+ for(let [x,z,c] of [[-12,-30,0x8797a3],[12,30,0x8797a3],[-32,0,0x8b795f],[32,0,0x8b795f]]){block(x,.35,z,8,.7,8,c)}
+for(let [x,z] of [[-12,-10],[12,-10],[-12,10],[12,10],[0,0]])wall(x,z,5,4,2.4,x<0?0x267eaa:0xd77a3c);
+for(let i=0;i<8;i++)wall((i%4)*10-15,Math.floor(i/4)*18-9,2.2,2.2,1.7,0x8b795f);
+
+// ===== MAJOR ENVIRONMENT PASS: four authored districts =====
+
+// Material helper must exist before any district scenery is constructed.
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+// District ground treatments: colored terrain pads and path strips.
+sceneryBox(-28,-.025,-4,18,.08,70,0x927d62);
+sceneryBox(23,-.02,-23,30,.07,34,0x526d7a);
+sceneryBox(25,-.015,15,28,.06,32,0x55734f);
+sceneryBox(-2,-.01,29,38,.06,22,0x777c78);
+sceneryBox(0,.015,0,8,.09,80,0xc0a477);
+sceneryBox(0,.02,0,80,.09,7,0xc0a477);
+
+function sceneryBox(x,y,z,w,h,d,c,rot=0){
+ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));q.position.set(x,y,z);q.rotation.y=rot;scene.add(q);return q;
+}
+function rock(x,y,z,sx,sy,sz,c){
+ const q=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(c));
+ q.position.set(x,y,z);q.scale.set(sx,sy,sz);q.rotation.set(Math.random()*.25,Math.random()*3,Math.random()*.2);scene.add(q);return q;
+}
+function pine(x,z,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,2.1*scale,7),mat(0x68472d));trunk.position.set(x,1.05*scale,z);scene.add(trunk);
+ for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.45-j*.25)*scale,2.5*scale,7),mat(j===0?0x245d43:0x32764d));crown.position.set(x,(2.1+j*.75)*scale,z);scene.add(crown)}
+}
+function lamp(x,z){
+ const pole=sceneryBox(x,2.2,z,.16,4.4,.16,0x263c49);const glow=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.55),new THREE.MeshStandardMaterial({color:0xffe8a0,emissive:0xffbf55,emissiveIntensity:1.3}));glow.position.set(x,4.45,z);scene.add(glow);
+}
+function addDistrictSign(x,z,color,label){
+ const plate=sceneryBox(x,2.7,z,7,.8,.22,color);plate.position.y=4.2;
+ const post1=sceneryBox(x-2.8,2,z,.18,4,.18,0x263746),post2=sceneryBox(x+2.8,2,z,.18,4,.18,0x263746);
+}
+// A dry canyon on the west: layered cliff faces, boulders and a winding pass.
+for(let i=0;i<16;i++){
+ const x=-36+(i%4)*2.0,z=-27+Math.floor(i/4)*5.2;
+ rock(x,1.2+(i%3)*.55,z,2.6+(i%2),2.2+(i%3)*.6,2.7, [0x8e7358,0xa18462,0x76624e][i%3]);
+}
+for(let i=0;i<9;i++){
+ const x=-31+(i%3)*4.2,z=18+Math.floor(i/3)*4.6;
+ rock(x,1.1+(i%2)*.6,z,2.8,2.0+(i%3)*.45,2.6,0x92795c);
+}
+// Canyon ridge silhouettes in the far distance.
+for(let i=0;i<12;i++){
+ const ridge=new THREE.Mesh(new THREE.ConeGeometry(4.5+(i%3),8+(i%4)*1.5,5),mat(i%2?0x927b60:0x76634f));
+ ridge.position.set(-37+(i%4)*2.2,3.8, -38+Math.floor(i/4)*24);ridge.rotation.z=.08;scene.add(ridge);
+}
+// Northern industrial yard: warehouse shell, loading bays, roof ribs and stacked containers.
+sceneryBox(22,3,-28,17,6,12,0x425969);
+sceneryBox(22,6.15,-28,18,.35,13,0x263b4a);
+sceneryBox(22,1.9,-21.85,13,3.8,.18,0x263746);
+for(let i=0;i<4;i++){
+ sceneryBox(16+i*4,1.4,-21.7,2.3,2.8,.25,0x9baab0);
+ sceneryBox(16+i*4,1.4,-21.52,.08,2.4,.12,0x4b5e68);
+}
+for(let i=0;i<5;i++){
+ const z=-36+i*3.2;
+ sceneryBox(31,1.35,z,5.5,2.7,2.8,i%2?0x2e7188:0x3c8297);
+ for(let j=0;j<5;j++)sceneryBox(31,1.35,z-1.2+j*.6,5.55,.045,.045,0x9bb8bd);
+}
+for(let i=0;i<7;i++)sceneryBox(12+i*3,1.5,-37,2.7,3,2.8,i%2?0x9b5c3d:0xb87549);
+// Forest east: varied tree heights, undergrowth and fallen logs.
+for(let i=0;i<26;i++){
+ const x=17+(i%6)*3.4,z=7+Math.floor(i/6)*6.2;
+ pine(x,z,.72+(i%4)*.12);
+ if(i%3===0)rock(x+1,.45,z+1,.8,.55,.8,0x526b48);
+}
+for(let i=0;i<6;i++){
+ const log=sceneryBox(18+i*3,.55,5,3.4,.55,.65,0x745039,i*.12);
+}
+// Southern highlands: stepped slopes, ledges and a bridge over a ravine.
+for(let i=0;i<7;i++){
+ sceneryBox(-7+i*2.2,.45+i*.35,31,8,.9+i*.7,7, i%2?0x8b8b83:0x777f7e);
+}
+for(let i=0;i<8;i++){
+ rock(11+(i%4)*3,1.1+(i%3)*.4,26+Math.floor(i/4)*5,2.2,1.7,2.5,0x777b76);
+}
+sceneryBox(0,3.3,18,15,.45,3.2,0x92724f);
+for(let x=-6;x<=6;x+=3){sceneryBox(x,1.8,18,.35,3,.35,0x554535);sceneryBox(x,4.2,18,.35,1.4,.35,0x554535)}
+// Bridge rails, industrial catwalk and district lighting.
+for(let x=-6;x<=6;x+=1.5)sceneryBox(x,3.8,18,.08,.08,3.3,0xd6b27b);
+lamp(-9,-9);lamp(9,-9);lamp(-9,9);lamp(9,9);lamp(22,-18);lamp(20,12);
+// Low scattered cover gives the open spaces visual depth without overwhelming mobile GPUs.
+for(const [x,z,c] of [[-9,-30,0x6e6255],[8,-31,0x6e6255],[-30,5,0x87745e],[30,4,0x536f4b],[-5,28,0x777c78],[7,29,0x777c78]]){
+ rock(x,.85,z,2.4,1.1,1.8,c);
+}
+
+
+// ===== WALKABLE ELEVATION SYSTEM: real ramps, landings and climbable platforms =====
+const walkableRamps=[],walkablePlatforms=[];
+function addRamp(x,z,width,length,rise,heading,label){
+ // Ramp runs along local +Z. heading rotates it into the map.
+ const shape=new THREE.BufferGeometry();
+ const verts=[
+  -width/2,0,-length/2, width/2,0,-length/2,
+  -width/2,rise,length/2, width/2,rise,length/2,
+  -width/2,0,length/2, width/2,0,length/2
+ ];
+ shape.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ shape.setIndex([0,2,1,1,2,3,0,4,2,1,3,5,0,1,4,1,5,4,2,4,5,2,5,3]);
+ shape.computeVertexNormals();
+ const mesh=new THREE.Mesh(shape,new THREE.MeshStandardMaterial({color:0x9babb4,roughness:.8,side:THREE.DoubleSide}));
+ mesh.position.set(x,.06,z);mesh.rotation.y=heading;scene.add(mesh);
+ // Side rails make the climb readable and help players judge the ramp edges.
+ for(const side of [-1,1]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,length),mat(0x536a78));
+  rail.position.set(x+Math.cos(heading)*side*(width/2),.32,z-Math.sin(heading)*side*(width/2));
+  rail.rotation.y=heading;scene.add(rail);
+ }
+ walkableRamps.push({x,z,width,length,rise,heading,label});
+}
+function addLanding(x,y,z,w,d,h=1.0,c=0x71818a){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));mesh.position.set(x,y-h/2,z);scene.add(mesh);
+ walkablePlatforms.push({x,z,w,d,top:y});
+ // Edge markings and guard rails
+ for(const side of [-1,1]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.7,d),mat(0x344b58));
+  rail.position.set(x+side*(w/2-.12),y+.32,z);scene.add(rail);
+ }
+}
+function addClimbable(x,z,heading=0){
+ // A broad low-gradient ramp leads onto a raised sniper deck.
+ addRamp(x,z,5.5,9,2.8,heading,'sniper deck');
+ const ex=x+Math.sin(heading)*4.5, ez=z+Math.cos(heading)*4.5;
+ addLanding(ex,2.86,ez,7,6,.9,0x647d8a);
+ const ladder=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.6,.12),mat(0xc2a46e));
+ ladder.position.set(x-2.9,1.3,z+1);ladder.rotation.y=heading;scene.add(ladder);
+}
+// Canyon switchback ramp and overlook
+addClimbable(-31,-1,Math.PI/2);
+// Warehouse loading ramp and rooftop platform
+addRamp(18,-13,5.5,10,3.0,0,'loading ramp');
+addLanding(18,3.06,-4.8,10,7,.9,0x526b78);
+// Forest ridge access ramp and lookout
+addRamp(30,5,5,9,2.4,Math.PI/2);
+addLanding(39,2.46,5,6,7,.9,0x55724d);
+// Highland stepped approach with two continuous climb sections
+addRamp(-3,22,5.2,8,1.5,0,'lower highland ramp');
+addLanding(-3,30.0,4.6,6.5,5,.9,0x737c7d);
+addRamp(-3,30,5.2,8,1.5,0,'upper highland ramp');
+addLanding(-3,38.0,4.6,6.5,5,.9,0x737c7d);
+function rampHeightAt(x,z){
+ for(let i=walkableRamps.length-1;i>=0;i--){
+  const r=walkableRamps[i],dx=x-r.x,dz=z-r.z,c=Math.cos(r.heading),s=Math.sin(r.heading);
+  const lx=dx*c-dz*s,lz=dx*s+dz*c;
+  if(Math.abs(lx)<=r.width/2 && lz>=-r.length/2 && lz<=r.length/2){
+   return .06+(lz+r.length/2)/r.length*r.rise;
+  }
+ }
+ for(let i=walkablePlatforms.length-1;i>=0;i--){
+  const q=walkablePlatforms[i];
+  if(Math.abs(x-q.x)<=q.w/2-.35 && Math.abs(z-q.z)<=q.d/2-.35)return q.top;
+ }
+ return 0;
+}
+
+const vaultSpots=[{x:-34,z:-34,name:"NORTHWEST BANK",color:0x36c9ff},{x:34,z:-34,name:"NORTHEAST BANK",color:0xffbd35},{x:-34,z:34,name:"SOUTHWEST BANK",color:0x9b78ff},{x:34,z:34,name:"SOUTHEAST BANK",color:0x58dc91}];
+function vault(x,z,c,name){let g=new THREE.Group();let a=new THREE.Mesh(new THREE.BoxGeometry(6,2.8,5),material(c));a.position.y=1.4;g.add(a);let b=new THREE.Mesh(new THREE.BoxGeometry(6.5,.4,5.5),material(0xffd166));b.position.y=3;g.add(b);let pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,6,10),material(c));pillar.position.y=6;g.add(pillar);let beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.85),new THREE.MeshStandardMaterial({color:0xfff29a,emissive:0xffbd35,emissiveIntensity:1.7}));beacon.position.y=9.2;g.add(beacon);let ring=new THREE.Mesh(new THREE.TorusGeometry(2.5,.13,8,32),new THREE.MeshStandardMaterial({color:0xffdf70,emissive:0xffb52e,emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;ring.position.y=.25;g.add(ring);
+ for(const sx of [-2.7,2.7]){const post=new THREE.Mesh(new THREE.BoxGeometry(.35,4.2,.45),material(c));post.position.set(sx,2.1,-2.25);g.add(post)}
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(2.15,.09,8,32,Math.PI),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.8}));arch.position.set(0,3.8,-2.1);g.add(arch);
+ g.position.set(x,0,z);scene.add(g);return {g,beacon,ring,name,x,z}}
+const vaults=[vault(-34,-34,0x176d9c,"NORTHWEST BANK"),vault(34,-34,0x9a572b,"NORTHEAST BANK"),vault(-34,34,0x6246a8,"SOUTHWEST BANK"),vault(34,34,0x286d49,"SOUTHEAST BANK")];
+const types=[
+ ['COMMON',0xe9e2c8,10,'plain'],['RARE',0x54c7e8,25,'frost'],['EPIC',0xb66cff,60,'prism'],
+ ['LEGENDARY',0xffc247,150,'gold'],['MYTHIC',0xff5c9a,400,'mythic'],
+ ['SPEED',0x65f28b,90,'speed'],['BONUS',0xff713d,120,'bonus']
+],eggs=[];
+function spawnEgg(){
+ let r=Math.random(),i=r<.46?0:r<.68?1:r<.82?2:r<.91?3:r<.955?4:r<.98?5:6,
+ [name,color,value,kind]=types[i],x,z;
+ do{x=Math.random()*68-34;z=Math.random()*68-34}while(Math.hypot(x,z)<5);
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.48,kind==='mythic'?20:16,12),new THREE.MeshStandardMaterial({color,roughness:kind==='gold'?.25:.55,metalness:kind==='gold'?.55:.12,emissive:color,emissiveIntensity:kind==='mythic'?.22:.06}));
+ m.scale.y=1.28;m.position.set(x,.72,z);scene.add(m);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(kind==='bonus'?.7:.58,kind==='mythic'?.075:.04,8,24),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.5}));
+ ring.rotation.x=Math.PI/2;ring.position.set(x,.16,z);scene.add(ring);
+ let halo=null;
+ if(kind==='speed'||kind==='bonus'){halo=new THREE.Mesh(new THREE.OctahedronGeometry(.16),new THREE.MeshStandardMaterial({color:0xffffff,emissive:color,emissiveIntensity:1.2}));halo.position.set(x,1.55,z);scene.add(halo)}
+ eggs.push({m,ring,halo,name,value,kind,dead:false})
+}for(let i=0;i<18;i++)spawnEgg();
+const bots=[];for(let i=0;i<4;i++){let g=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,4,8),material([0xe05c52,0x7055c9,0x2d9d87,0xc18a36][i]));body.position.y=1;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),material(0xffd2a3));head.position.y=1.75;g.add(head);g.position.set(i%2?14:-14,0,i<2?-14:14);scene.add(g);const carriedEgg=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),material([0x54c7e8,0xb66cff,0xffc247,0xff5c9a][i]));carriedEgg.scale.y=1.25;carriedEgg.position.set(.55,1.0,0);g.add(carriedEgg);bots.push({g,stun:0,phase:Math.random()*6,egg:carriedEgg,hasEgg:true,jumpY:0,jumpV:0,onGround:true,slideTimer:0,slideCooldown:Math.random()*1.5,actionTimer:1+Math.random()*2,dir:Math.random()*Math.PI*2})}
+const rifle=new THREE.Group(),dark=material(0x263746),cyan=material(0x50e5df);let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,1.35,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,0,-.55);rifle.add(barrel);let stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.75),dark);stock.position.set(0,-.13,-.05);rifle.add(stock);let scopePart=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.48,12),cyan);scopePart.rotation.x=Math.PI/2;scopePart.position.set(0,.16,-.3);rifle.add(scopePart);camera.add(rifle);rifle.position.set(.38,-.32,-.75);scene.add(camera);
+const weapons=[{name:'SNIPER RIFLE',cost:0,damage:'High precision',ammo:5},{name:'ASSAULT RIFLE',cost:250,damage:'Balanced rapid fire',ammo:24},{name:'SMG',cost:180,damage:'Fast close-range fire',ammo:30},{name:'SHOTGUN',cost:300,damage:'Heavy close-range impact',ammo:6}];let p={weapon:'SNIPER RIFLE',x:0,z:4,yaw:0,pitch:0,speedBoost:0,bonusCoins:0,moveX:0,moveZ:0,groundY:0,coins:+localStorage.eggsCoins||0,banked:+localStorage.eggsBanked||0,carry:0,ammo:5,zoom:false,reload:false,jumpY:0,jumpV:0,onGround:true,slideTimer:0,slideCooldown:0},joy={x:0,y:0},joyActive=false,joyId=null,lookId=null,last=null,started=false;
+let audioCtx=null,soundOn=true;function audio(){if(!soundOn)return null;if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx}function tone(freq,dur,type='sine',vol=.05,slideTo=null,delay=0){const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain(),now=c.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,now);if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(1,slideTo),now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(c.destination);o.start(now);o.stop(now+dur+.02)}function noise(dur=.12,vol=.035,filter=900){const c=audio();if(!c)return;const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=b;f.type='lowpass';f.frequency.value=filter;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(c.destination);src.start()}const sfx={
+ shoot(){noise(.19,.11,2100);tone(125,.12,'sawtooth',.045,42,.01);tone(900,.035,'square',.018,260,.005)},
+ collect(){tone(520,.08,'sine',.045,760);tone(780,.1,'triangle',.045,1180,.075);tone(1180,.16,'sine',.035,1560,.16)},
+ coin(){tone(660,.09,'square',.045,990);tone(990,.1,'triangle',.05,1480,.09);tone(1320,.16,'sine',.055,1980,.2);tone(1760,.22,'sine',.035,2200,.31)},
+ reload(){noise(.07,.025,500);tone(250,.08,'square',.03,390,.05);noise(.09,.035,1200);tone(430,.1,'triangle',.035,300,.25)},
+ jump(){tone(150,.11,'triangle',.05,430);tone(430,.09,'sine',.025,650,.07)},
+ slide(){noise(.36,.055,850);tone(120,.22,'sawtooth',.018,75)},
+ hit(){noise(.1,.065,650);tone(185,.14,'sawtooth',.055,65,.015)},
+ steal(){tone(440,.09,'triangle',.05,700);tone(700,.11,'triangle',.055,1050,.08);tone(1050,.18,'sine',.04,1500,.17)},
+ error(){tone(170,.18,'square',.03,100)},
+ bank(){tone(390,.1,'sine',.045,590);tone(590,.12,'sine',.05,790,.1)},
+ opponentShot(){noise(.13,.07,1250);tone(95,.1,'triangle',.035,50,.02)}
+};$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').textContent='SOUND: '+(soundOn?'ON':'OFF');if(soundOn){audio();sfx.collect()}};
+const toast=s=>{let t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',1700)},refresh=()=>{$('#coins').textContent='COINS '+p.coins;$('#stats').textContent=`EGGS ${p.carry} · AMMO ${p.ammo}/5`;localStorage.eggsCoins=p.coins;localStorage.eggsBanked=p.banked},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PLAYER_RADIUS=.34;
+function blocked(x,z){
+ if(Math.abs(x)>38.5-PLAYER_RADIUS||Math.abs(z)>38.5-PLAYER_RADIUS)return true;
+ return solids.some(o=>{
+  const cx=clamp(x,o.x-o.w/2,o.x+o.w/2),cz=clamp(z,o.z-o.d/2,o.z+o.d/2);
+  return (x-cx)*(x-cx)+(z-cz)*(z-cz)<PLAYER_RADIUS*PLAYER_RADIUS;
+ });
+}
+function movePlayer(dx,dz){
+ // Resolve each axis separately so the player can smoothly slide along walls.
+ const nx=p.x+dx,nz=p.z+dz;
+ if(!blocked(nx,p.z))p.x=nx;
+ if(!blocked(p.x,nz))p.z=nz;
+}
+function nearest(){let best=null,d0=2.4;for(let e of eggs){let d=Math.hypot(e.m.position.x-p.x,e.m.position.z-p.z);if(!e.dead&&d<d0){best=e;d0=d}}return best}
+function collect(){let e=nearest();if(!e)return toast('Move closer to an egg');if(p.carry>=3)return toast('Carry limit reached – bank eggs');e.dead=true;scene.remove(e.m);scene.remove(e.ring);if(e.halo)scene.remove(e.halo);p.carry++;sfx.collect();
+ if(e.kind==='speed'){p.speedBoost=8;toast('SPEED EGG! Faster movement for 8 seconds')}
+ else if(e.kind==='bonus'){p.bonusCoins=(p.bonusCoins||0)+60;toast('BONUS EGG! +60 bonus coins when banked')}
+ else toast(e.name+' egg collected!');refresh();setTimeout(()=>{eggs.splice(eggs.indexOf(e),1);spawnEgg()},9000)}
+function bank(){let near=vaults.find(v=>Math.hypot(p.x-v.x,p.z-v.z)<8.5);if(!near)return toast('Follow the VAULT marker at the top of the screen');if(!p.carry)return toast('You are at the vault, but carrying no eggs');let amount=p.carry*35+(p.bonusCoins||0);p.bonusCoins=0;p.coins+=amount;p.banked+=p.carry;p.carry=0;sfx.coin();sfx.bank();refresh();toast(near.name+' secured! +'+amount+' coins')}
+function reload(){if(p.reload||p.ammo===5)return;p.reload=true;sfx.reload();toast('Reloading…');setTimeout(()=>{p.ammo=5;p.reload=false;refresh();toast('Rifle ready')},1400)}
+function addBulletMark(hit){const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);const mark=new THREE.Mesh(new THREE.CircleGeometry(.105,12),new THREE.MeshBasicMaterial({color:0x17191d,side:THREE.DoubleSide,depthWrite:false}));mark.position.copy(hit.point).addScaledVector(normal,.012);mark.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);scene.add(mark);bulletMarks.push(mark);if(bulletMarks.length>45){scene.remove(bulletMarks.shift())}}
+function fire(){if(p.reload)return;if(!p.ammo)return toast('Out of ammo – reload');p.ammo--;sfx.shoot();refresh();rifle.position.z=-.62;setTimeout(()=>rifle.position.z=-.75,90);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const wallHits=ray.intersectObjects(wallMeshes,false);const wallDistance=wallHits.length?wallHits[0].distance:Infinity;let target=null,targetDistance=Infinity;for(const b of bots){if(b.stun>0)continue;const hits=ray.intersectObject(b.g,true);if(hits.length&&hits[0].distance<targetDistance){target=b;targetDistance=hits[0].distance}}if(wallHits.length&&wallDistance<targetDistance){addBulletMark(wallHits[0]);toast('BULLET IMPACT! Wall blocked your shot');return}if(target){target.stun=5;sfx.hit();if(target.hasEgg&&p.carry<3){target.hasEgg=false;target.g.remove(target.egg);p.carry++;sfx.steal();refresh();toast('DIRECT HIT! Egg stolen from opponent!')}else if(target.hasEgg&&p.carry>=3){toast('DIRECT HIT! Opponent stunned – bank your eggs first')}else{toast('DIRECT HIT! Opponent stunned')}return}toast('Miss! Aim at an opponent or wall')}
+function scope(){p.zoom=!p.zoom;camera.fov=p.zoom?36:75;camera.updateProjectionMatrix();rifle.visible=!p.zoom;$('#cross').textContent=p.zoom?'⊕':'+'}
+function openShop(){if(!started)return;$('#shopBalance').textContent='Your coins: '+p.coins;$('#shopItems').innerHTML=weapons.map(w=>`<div style="border:1px solid #66849a;border-radius:10px;padding:9px;margin:8px 0"><b>${w.name}</b><br><small>${w.damage} · ${w.ammo} rounds</small><br><button data-buy="${w.name}" style="margin-top:6px">${p.weapon===w.name?'EQUIPPED':w.cost===0?'EQUIP':`BUY · ${w.cost} COINS`}</button></div>`).join('')+`<div style="border:1px solid #66849a;border-radius:10px;padding:9px;margin:8px 0"><b>AMMO REFILL</b><br><small>Refill your current weapon</small><br><button id="buyAmmo">BUY AMMO · 35 COINS</button></div>`;$('#shopPanel').style.display='block';$('#shopItems').querySelectorAll('[data-buy]').forEach(btn=>btn.onclick=()=>{let w=weapons.find(x=>x.name===btn.dataset.buy);if(w.cost&&p.coins<w.cost)return toast('Not enough coins');if(w.cost)p.coins-=w.cost;p.weapon=w.name;p.ammo=w.ammo;refresh();openShop();toast(w.name+' equipped')});$('#buyAmmo').onclick=()=>{if(p.coins<35)return toast('Not enough coins');p.coins-=35;p.ammo=weapons.find(w=>w.name===p.weapon).ammo;refresh();openShop();toast('Ammo refilled')}}
+$('#shop').onclick=openShop;$('#closeShop').onclick=()=>$('#shopPanel').style.display='none';
+$('#collect').onclick=collect;$('#bank').onclick=bank;$('#reload').onclick=reload;$('#fire').onclick=fire;$('#scope').onclick=scope;
+function jump(){if(!started)return;if(p.onGround&&p.slideTimer<=0){p.jumpV=7.8;p.onGround=false;sfx.jump();toast('JUMP!')}}
+function slide(){if(!started)return;if(p.slideCooldown>0||p.slideTimer>0)return;p.slideTimer=.82;p.slideCooldown=1.45;sfx.slide();toast('SLIDING!')}
+$('#jump').onclick=jump;$('#slide').onclick=slide;$('#reset').onclick=()=>{p.coins=0;p.banked=0;p.carry=0;refresh();toast('Local progress reset')};
+const stick=$('#stick'),nub=$('#nub');stick.addEventListener('pointerdown',e=>{joyId=e.pointerId;stick.setPointerCapture(joyId);joyMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function joyMove(e){
+ let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+ const radius=43,l=Math.hypot(dx,dy),raw=Math.min(1,l/radius),dead=.12,k=raw<=dead?0:(raw-dead)/(1-dead);
+ joy.x=l?dx/l*k:0;joy.y=l?dy/l*k:0;joyActive=true;
+ nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`;
+}
+function joyEnd(e){if(e.pointerId===joyId){joy={x:0,y:0};joyActive=false;joyId=null;nub.style.transform=''}}
+stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);stick.addEventListener('lostpointercapture',joyEnd);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.42)return;lookId=e.pointerId;last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!last)return;let dx=e.clientX-last.x,dy=e.clientY-last.y;p.yaw-=dx*.004;p.pitch=clamp(p.pitch-dy*.003,-1.2,1.2);last={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId){lookId=null;last=null}});
+let keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Space')jump();if(e.code==='ShiftLeft'||e.code==='ShiftRight')slide()});addEventListener('keyup',e=>keys[e.code]=false);
+$('#play').onclick=()=>{audio();started=true;$('#start').style.display='none';$('#bootError').style.display='none';toast('Find your first egg!')};
+function updateVaultNav(){let v=vaults[0],d=Math.hypot(p.x-v.x,p.z-v.z);for(const q of vaults){let nd=Math.hypot(p.x-q.x,p.z-q.z);if(nd<d){v=q;d=nd}}let angle=Math.atan2(v.x-p.x,-(v.z-p.z))-p.yaw;let deg=((Math.round(angle*180/Math.PI)+360)%360);let dirs=['↑','↗','→','↘','↓','↙','←','↖'];let arrow=dirs[Math.round(deg/45)%8];$('#vaultNav').textContent=`🏦 ${v.name}: ${arrow} ${Math.round(d)}m`;$('#bank').textContent=d<8.5?'BANK NOW':'BANK · '+Math.round(d)+'m'}
+// Diagnostic control readout for this test release; remove after direction verification.
+function updateControlDebug(f,s){
+ const el=document.getElementById('controlDebug');if(!el)return;
+ let deg=((Math.round(p.yaw*180/Math.PI)%360)+360)%360;
+ el.textContent=`CONTROL TEST · FACING ${deg}° · INPUT F:${f.toFixed(1)} R:${s.toFixed(1)}`;
+}
+const clock=new THREE.Clock();function frame(t){requestAnimationFrame(frame);let dt=Math.min(.04,clock.getDelta());if(started){updateVaultNav();// Camera-relative movement test build:
+ // Touch coordinates: up is negative Y, down positive Y; right is positive X.
+ // Convert the joystick to conventional forward/right input, then rotate the
+ // camera's local forward/right vectors into world space using the camera yaw.
+ let f=joyActive?-joy.y:((keys.KeyW?1:0)-(keys.KeyS?1:0));
+ let s=joyActive?joy.x:((keys.KeyD?1:0)-(keys.KeyA?1:0));updateControlDebug(f,s);let sliding=p.slideTimer>0;if(p.slideTimer>0)p.slideTimer=Math.max(0,p.slideTimer-dt);if(p.slideCooldown>0)p.slideCooldown=Math.max(0,p.slideCooldown-dt);if(!p.onGround){p.jumpV-=19*dt;p.jumpY+=p.jumpV*dt;if(p.jumpY<=0){p.jumpY=0;p.jumpV=0;p.onGround=true}}let speed=sliding?10.5:(p.speedBoost>0?9:6.6);if(p.speedBoost>0)p.speedBoost=Math.max(0,p.speedBoost-dt);
+ let mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}
+ const sinYaw=Math.sin(p.yaw),cosYaw=Math.cos(p.yaw);
+ // Three.js camera looks down local -Z; its world-space basis is:
+ // forward=(-sinYaw, -cosYaw), right=(cosYaw, -sinYaw).
+ let targetX=(-sinYaw*f+cosYaw*s)*speed;
+ let targetZ=(-cosYaw*f-sinYaw*s)*speed;
+ const smoothing=1-Math.exp(-12*dt);p.moveX+=(targetX-p.moveX)*smoothing;p.moveZ+=(targetZ-p.moveZ)*smoothing;
+ movePlayer(p.moveX*dt,p.moveZ*dt);
+ // Follow the walkable surface underfoot; this makes ramps and platforms physically climbable.
+ const targetGround=rampHeightAt(p.x,p.z);
+ p.groundY+=(targetGround-p.groundY)*(1-Math.exp(-18*dt));
+ let camHeight=sliding?.92:1.7;camera.position.set(p.x,camHeight+p.groundY+p.jumpY,p.z);camera.rotation.set(p.pitch,p.yaw,0);rifle.position.y=sliding?-.48:-.32;for(let v of vaults){v.beacon.rotation.y+=dt*1.2;v.ring.rotation.z+=dt*.35}for(let e of eggs)if(!e.dead){e.m.rotation.y+=dt*.8;e.m.position.y=.72+Math.sin(t*.0015+e.m.position.x)*.12;e.ring.rotation.z+=dt*.5;if(e.halo){e.halo.rotation.y+=dt*1.8;e.halo.position.y=1.55+Math.sin(t*.003+e.m.position.x)*.12}}for(let b of bots){if(b.stun>0){b.stun-=dt;b.g.rotation.z=Math.sin(t*.02)*.15;b.g.position.y=.08+Math.sin(t*.018)*.08}else{b.g.rotation.z=0;b.actionTimer-=dt;b.slideCooldown=Math.max(0,b.slideCooldown-dt);if(b.actionTimer<=0){b.actionTimer=1.1+Math.random()*2.3;let r=Math.random();if(r<.34&&b.onGround&&b.slideTimer<=0){b.jumpV=6.1;b.onGround=false}else if(r<.68&&b.slideCooldown<=0){b.slideTimer=.48+Math.random()*.22;b.slideCooldown=2.0+Math.random()*1.4;b.dir+=((Math.random()-.5)*1.4)}}if(!b.onGround){b.jumpV-=17*dt;b.jumpY+=b.jumpV*dt;if(b.jumpY<=0){b.jumpY=0;b.jumpV=0;b.onGround=true}}if(b.slideTimer>0)b.slideTimer=Math.max(0,b.slideTimer-dt);let pace=b.slideTimer>0?5.2:2.15;let turn=(Math.sin(t*.00045+b.phase)*.75);b.dir+=turn*dt*.35;let nx=b.g.position.x+Math.sin(b.dir)*pace*dt,nz=b.g.position.z+Math.cos(b.dir)*pace*dt;if(blocked(nx,nz)){b.dir+=Math.PI*(.55+Math.random()*.4)}else{b.g.position.x=clamp(nx,-36,36);b.g.position.z=clamp(nz,-36,36)}b.g.position.y=b.jumpY;b.g.scale.y=b.slideTimer>0?.58:1;b.g.rotation.y=b.dir}if(b.hasEgg)b.egg.rotation.y+=dt*1.5}}renderer.render(scene,camera)}frame(0);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));$('#rotate').style.display=innerHeight>innerWidth?'flex':'none'}addEventListener('resize',resize);resize();refresh();
+</script></body></html>
