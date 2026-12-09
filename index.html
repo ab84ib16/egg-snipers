@@ -4,8 +4,26 @@
 #hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:8px;left:9px;right:9px;display:flex;justify-content:space-between;gap:8px}.pill{background:#09182ddd;border:1px solid #6c8da0;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:800}#brand{color:#ffd166;letter-spacing:1px}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 1px 4px black}#bottom{position:absolute;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end}#stick{width:112px;height:112px;border:2px solid #ffffff99;border-radius:50%;background:#18334a99;pointer-events:auto;position:relative}#nub{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#e1ffffaa;border:2px solid white}#buttons{display:grid;grid-template-columns:repeat(2,70px);gap:6px;pointer-events:auto}#jump{background:#287a54}#slide{background:#8753a8}button{min-height:47px;border:1px solid #ffffff99;border-radius:12px;background:#1c526c;color:white;font-weight:900;font-size:12px;padding:6px}button:active{background:#269b9c}#fire{background:#a83742}#hint{position:absolute;left:10px;bottom:130px;font-size:11px;color:#e4f3ff;text-shadow:0 1px 3px #000}#vaultNav{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#071827eF;border:2px solid #ffd166;border-radius:14px;padding:7px 13px;font-size:13px;font-weight:900;color:#ffd166;white-space:nowrap;text-shadow:0 1px 3px #000}#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#081522eF;border:1px solid #50e5df;border-radius:12px;padding:9px 13px;font-weight:800;display:none;text-align:center}#start{position:fixed;inset:0;background:linear-gradient(140deg,#0b1524f5,#17384bf5);display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;z-index:5}#card{max-width:430px;background:#10283c;border:1px solid #50a0a5;border-radius:20px;padding:24px}h1{color:#ffd166;font-size:38px;margin:0 0 8px;letter-spacing:2px}#card p{line-height:1.5;color:#d8e7f4;font-size:14px}#play{width:100%;font-size:16px;background:#147c83}#rotate{display:none;position:fixed;inset:0;background:#101827;z-index:9;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:25px}
 </style></head><body><div id="game"></div><div id="hud"><div id="top"><div class="pill"><span id="brand">🥚 EGG SNIPERS</span><br><span id="coins">COINS 0</span></div><div class="pill" id="stats">EGGS 0 · AMMO 5/5</div></div><div id="cross">+</div><div id="vaultNav">🏦 NEAREST BANK: --</div><div id="hint">MOVE: PUSH UP TO WALK FORWARD · RAMPS LEAD TO ELEVATED DECKS<br>LOOK: DRAG RIGHT SIDE<br>FOLLOW THE GOLD VAULT MARKER ABOVE.</div><div id="bottom"><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="collect">COLLECT</button><button id="scope">SCOPE</button><button id="fire">FIRE</button><button id="reload">RELOAD</button><button id="bank">BANK EGGS</button><button id="jump">JUMP</button><button id="slide">SLIDE</button><button id="reset">RESET</button><button id="sound">SOUND: ON</button><button id="shop">WEAPON SHOP</button></div></div><div id="toast"></div><div id="controlDebug" style="position:fixed;left:8px;top:8px;z-index:5;background:#071b2bd9;color:#bdf5ff;padding:5px 8px;border-radius:6px;font:10px monospace;pointer-events:none">CONTROL TEST</div><div id="shopPanel" style="display:none;position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);max-height:78vh;overflow:auto;background:#10283c;border:2px solid #ffd166;border-radius:18px;padding:16px;pointer-events:auto;color:white"><h2 style="margin:0 0 8px;color:#ffd166">WEAPON & AMMO SHOP</h2><div id="shopBalance"></div><div id="shopItems"></div><button id="closeShop" style="width:100%;margin-top:10px">CLOSE</button></div></div>
 <div id="start"><div id="card"><h1>EGG SNIPERS</h1><p><b>3D single-player prototype</b><br>Collect eggs or snipe moving opponents. A direct hit stuns an opponent and steals the egg they carry. Bank up to three eggs at four corner banks. Opponents can jump and slide too. Sound effects are included.</p><p>Rotate to landscape. Push the left joystick up to move forward. Follow the VAULT marker at the top to find where to bank eggs.</p><button id="play">ENTER THE ARENA</button></div></div><div id="rotate">↻<br><br>Rotate your tablet to landscape mode.</div>
+<div id="bootError" style="display:none;position:fixed;z-index:20;left:10px;right:10px;bottom:10px;background:#4b1720;color:#fff;border:2px solid #ff9a9a;border-radius:12px;padding:12px;font:13px system-ui;white-space:pre-wrap"></div>
+<script>
+// Independent mobile startup monitor: this runs even if the 3D module fails.
+window.__eggSnipersReady=false;
+(()=>{
+ const box=document.getElementById('bootError');
+ function report(message){box.style.display='block';box.textContent='GAME STARTUP ERROR\n'+message+'\n\nPlease send us a screenshot of this message.';}
+ window.__eggSnipersReport=report;
+ window.addEventListener('error',e=>{if(e.message||e.filename)report((e.message||'Script failed to load')+(e.filename?'\n'+e.filename:''));},true);
+ window.addEventListener('unhandledrejection',e=>report(String(e.reason&&e.reason.message||e.reason||'Module failed to load')));
+ document.getElementById('play').addEventListener('click',()=>{
+   if(!window.__eggSnipersReady){report('The ENTER button is working, but the 3D game engine has not finished starting.\n\nThis usually means the Three.js download was blocked or the game stopped during initialisation.');return;}
+   window.dispatchEvent(new Event('egg-snipers-start'));
+ });
+})();
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try { THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+catch(error){ window.__eggSnipersReport?.('Could not download Three.js: '+(error?.message||error)); throw error; }
 const $=s=>document.querySelector(s);
 const root=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcbd8);scene.fog=new THREE.Fog(0x9bcbd8,75,190);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,210);camera.rotation.order='YXZ';
@@ -33,6 +51,8 @@ for(let i=0;i<8;i++)wall((i%4)*10-15,Math.floor(i/4)*18-9,2.2,2.2,1.7,0x8b795f);
 
 // ===== MAJOR ENVIRONMENT PASS: four authored districts =====
 
+// Material helper must exist before any district scenery is constructed.
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 // District ground treatments: colored terrain pads and path strips.
 sceneryBox(-28,-.025,-4,18,.08,70,0x927d62);
 sceneryBox(23,-.02,-23,30,.07,34,0x526d7a);
@@ -41,7 +61,6 @@ sceneryBox(-2,-.01,29,38,.06,22,0x777c78);
 sceneryBox(0,.015,0,8,.09,80,0xc0a477);
 sceneryBox(0,.02,0,80,.09,7,0xc0a477);
 
-const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 function sceneryBox(x,y,z,w,h,d,c,rot=0){
  const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));q.position.set(x,y,z);q.rotation.y=rot;scene.add(q);return q;
 }
@@ -263,7 +282,7 @@ function joyEnd(e){if(e.pointerId===joyId){joy={x:0,y:0};joyActive=false;joyId=n
 stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);stick.addEventListener('lostpointercapture',joyEnd);
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.42)return;lookId=e.pointerId;last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!last)return;let dx=e.clientX-last.x,dy=e.clientY-last.y;p.yaw-=dx*.004;p.pitch=clamp(p.pitch-dy*.003,-1.2,1.2);last={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId){lookId=null;last=null}});
 let keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Space')jump();if(e.code==='ShiftLeft'||e.code==='ShiftRight')slide()});addEventListener('keyup',e=>keys[e.code]=false);
-$('#play').onclick=()=>{audio();started=true;$('#start').style.display='none';toast('Find your first egg!')};
+window.addEventListener('egg-snipers-start',()=>{audio();started=true;$('#start').style.display='none';$('#bootError').style.display='none';toast('Find your first egg!')});
 function updateVaultNav(){let v=vaults[0],d=Math.hypot(p.x-v.x,p.z-v.z);for(const q of vaults){let nd=Math.hypot(p.x-q.x,p.z-q.z);if(nd<d){v=q;d=nd}}let angle=Math.atan2(v.x-p.x,-(v.z-p.z))-p.yaw;let deg=((Math.round(angle*180/Math.PI)+360)%360);let dirs=['↑','↗','→','↘','↓','↙','←','↖'];let arrow=dirs[Math.round(deg/45)%8];$('#vaultNav').textContent=`🏦 ${v.name}: ${arrow} ${Math.round(d)}m`;$('#bank').textContent=d<8.5?'BANK NOW':'BANK · '+Math.round(d)+'m'}
 // Diagnostic control readout for this test release; remove after direction verification.
 function updateControlDebug(f,s){
@@ -289,5 +308,5 @@ const clock=new THREE.Clock();function frame(t){requestAnimationFrame(frame);let
  const targetGround=rampHeightAt(p.x,p.z);
  p.groundY+=(targetGround-p.groundY)*(1-Math.exp(-18*dt));
  let camHeight=sliding?.92:1.7;camera.position.set(p.x,camHeight+p.groundY+p.jumpY,p.z);camera.rotation.set(p.pitch,p.yaw,0);rifle.position.y=sliding?-.48:-.32;for(let v of vaults){v.beacon.rotation.y+=dt*1.2;v.ring.rotation.z+=dt*.35}for(let e of eggs)if(!e.dead){e.m.rotation.y+=dt*.8;e.m.position.y=.72+Math.sin(t*.0015+e.m.position.x)*.12;e.ring.rotation.z+=dt*.5;if(e.halo){e.halo.rotation.y+=dt*1.8;e.halo.position.y=1.55+Math.sin(t*.003+e.m.position.x)*.12}}for(let b of bots){if(b.stun>0){b.stun-=dt;b.g.rotation.z=Math.sin(t*.02)*.15;b.g.position.y=.08+Math.sin(t*.018)*.08}else{b.g.rotation.z=0;b.actionTimer-=dt;b.slideCooldown=Math.max(0,b.slideCooldown-dt);if(b.actionTimer<=0){b.actionTimer=1.1+Math.random()*2.3;let r=Math.random();if(r<.34&&b.onGround&&b.slideTimer<=0){b.jumpV=6.1;b.onGround=false}else if(r<.68&&b.slideCooldown<=0){b.slideTimer=.48+Math.random()*.22;b.slideCooldown=2.0+Math.random()*1.4;b.dir+=((Math.random()-.5)*1.4)}}if(!b.onGround){b.jumpV-=17*dt;b.jumpY+=b.jumpV*dt;if(b.jumpY<=0){b.jumpY=0;b.jumpV=0;b.onGround=true}}if(b.slideTimer>0)b.slideTimer=Math.max(0,b.slideTimer-dt);let pace=b.slideTimer>0?5.2:2.15;let turn=(Math.sin(t*.00045+b.phase)*.75);b.dir+=turn*dt*.35;let nx=b.g.position.x+Math.sin(b.dir)*pace*dt,nz=b.g.position.z+Math.cos(b.dir)*pace*dt;if(blocked(nx,nz)){b.dir+=Math.PI*(.55+Math.random()*.4)}else{b.g.position.x=clamp(nx,-36,36);b.g.position.z=clamp(nz,-36,36)}b.g.position.y=b.jumpY;b.g.scale.y=b.slideTimer>0?.58:1;b.g.rotation.y=b.dir}if(b.hasEgg)b.egg.rotation.y+=dt*1.5}}renderer.render(scene,camera)}frame(0);
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));$('#rotate').style.display=innerHeight>innerWidth?'flex':'none'}addEventListener('resize',resize);resize();refresh();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));$('#rotate').style.display=innerHeight>innerWidth?'flex':'none'}addEventListener('resize',resize);resize();refresh();window.__eggSnipersReady=true;
 </script></body></html>
